@@ -1,0 +1,11 @@
+<div>
+    {% if forms.errors %}
+        {% for field in forms %}
+            {% if field.errors %}
+                {% for error in field.errors %}
+                    <p style="color: #f43f5e;">{{ error }}</p>
+                {% endfor %}
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+</div>

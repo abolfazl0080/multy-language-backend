@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}
+{{ object.title }}
+{% endblock %}
+
+{% block main %}
+{% include 'header.html' %}
+<div class="flex h-full p-3 gap-5">
+  <img class="w-1/2 rounded" src="{{ object.image.url }}" alt="{{ object.title }}">
+  <div>
+    <h1 class="text-gray-500 font-medium text-4xl tracking-wider">
+      {{ object.title }}
+    </h1>
+    <span class="my-3 block text-2xl text-yellow-900">{% trans 'price' %} :{{ object.price }}</span>
+    <p class="text-blue-900">
+      {{ object.description|safe }}
+    </p>
+  </div>
+</div>
+<div class="flex justify-center gap-3">
+    <form action="{% url 'add-basket' %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" class="product-id" name="id" value="{{object.pk}}">
+        <button type="submit" class="p-2 bg-green-400 rounded-md">
+            {% if object in user.basket.all %}
+            {% trans 'حذف از سبد خرید' %}
+            {% else %}
+            {% trans 'افزودن به سبد خرید' %}
+            {% endif %}
+        </button>
+    </form>
+
+    <form action="{% url 'add-like' %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" class="product-id" name="id" value="{{object.pk}}">
+        <button type="submit" class="p-2 bg-rose-400 rounded-md">
+            {% if object in user.likes.all %}
+            {% trans 'حذف از پسند ها' %}
+            {% else %}
+            {% trans 'پسندیدن' %}
+            {% endif %}
+        </button>
+    </form>
+</div>
+<div class="mt-20 w-1/2 p-3 text-center mx-auto bg-gray-100 comments">
+    <h3 class="text-2xl">{% trans 'comments' %}</h3>
+    {% for comment in object.comments.all %}
+    <div class="bg-white p-1 my-3 flex justify-between">
+        <p class="text-lg">{{ comment.text }}</p>
+        <time>{{ comment.created }}</time>
+    </div>
+    {% endfor %}
+</div >
+<div class="w-1/2 bg-gray-200 p-1 my-5 flex gap-2 justify-between">
+    <textarea id="comment-text" cols="40"></textarea>
+    <button id="comment-btn" class="p-1 px-3 bg-blue-200">{% trans 'فرستادن' %}</button>
+</div>
+<div class="error bg-red-200"></div>
+<script src="{% static 'jquery.min.js' %}"></script>
+<script>
+$('#comment-btn').click(()=>{
+        $.ajax({
+            type: 'POST',
+            url: '{% url "add-comment" %}',
+            headers: {
+                "X-Requested-With": "XMLHttpRequest",
+                "X-CSRFToken": $('input[name=csrfmiddlewaretoken]').val(),
+            },
+            data: JSON.stringify({
+                id: '{{ object.id }}',
+                text: $('#comment-text').val(),
+            }),
+            success: (data)=>{
+                $('#comment-text').val('')
+                const div = document.createElement('div')
+                div.className = 'bg-white p-1 my-3 flex justify-between'
+                const p = document.createElement('p')
+                p.innerHTML = data['text']
+                p.className = 'text-lg'
+                div.appendChild(p)
+                const time = document.createElement('time')
+                time.innerHTML = data['time']
+                div.appendChild(time)
+                document.querySelector('.comments').appendChild(div)
+            },
+            error:(data)=>{
+                $('.error').text(data.responseJSON['error'])
+            }
+        })
+    })
+</script>
+{% endblock %}
+
+{% block script %}
+{% endblock %}
+
